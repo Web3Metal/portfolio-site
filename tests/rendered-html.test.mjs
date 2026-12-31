@@ -9,6 +9,7 @@ import { contentLanes, featuredContent, homepageContent } from "../app/content-d
 import { fightLegendsSamples } from "../app/content/fight-legends/samples.ts";
 import { documents as fightDocuments, campaign as fightCampaign, community as fightCommunity, videos as fightVideos, campaignVideo as fightCampaignVideo } from "../app/content/fight-legends/collection-data.ts";
 import { galleryItems, workGroups } from "../app/portfolio-data.ts";
+import { archives, stories } from "../app/journalism/stories.ts";
 import { chamberGalleryItem, chamberVideos, chamberStills } from "../app/content/puyallup-chamber/data.ts";
 import { waveWarzVideos } from "../app/content/wave-warz/data.ts";
 import { newsletterItem, web3MetalVideos } from "../app/content/web3-metal/data.ts";
@@ -162,6 +163,7 @@ const routePaths = new Set([
   "/writing",
   "/ai-builder-community",
   "/narrative",
+  "/journalism",
   "/content/wave-warz",
   "/content/web3-metal",
   "/content/edge-visuals",
@@ -181,9 +183,28 @@ const routePaths = new Set([
 ]);
 routePaths.delete(null);
 
-test("homepage is the canonical seven item Gallery with an Art Basel featured thumbnail", async () => {
+test("Journalism focus changes the leading section without hiding any work", async () => {
+  const home = (await page("/")).html;
+  assert.equal(home.match(/href="\/journalism"/g)?.length, 2);
+  assert.match(home, /id="reporting-heading">Journalism &amp; Reporting<\/h3>\s*<a[^>]*href="\/journalism"[^>]*>[\s\S]*?cheryl-chow\.webp/);
+  assert.match(home, /data-home-gallery-item="journalism"[\s\S]*href="\/journalism"[\s\S]*healthcare\.webp/);
+  for (const focus of ["", "civics", "technology", "audio", "culture", "unknown"]) {
+    const { response, html } = await page(focus ? `/journalism?focus=${focus}` : "/journalism");
+    assert.equal(response.status, 200);
+    const headings = [...html.matchAll(/<h2 id="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(headings[0], Object.hasOwn(stories, focus) ? focus : "reporting");
+    assert.deepEqual(headings.sort(), Object.keys(stories).sort());
+    assert.equal(html.match(/<article\b/g)?.length, Object.values(stories).flat().length);
+    const links = new Set([...html.matchAll(/<a\b[^>]*>/gi)].map(match => attributesFromTag(match[0]).href));
+    for (const story of Object.values(stories).flat()) assert.ok(links.has(story.href), story.title);
+    for (const archive of archives) assert.ok(html.includes(`href="${archive.href}"`), archive.outlet);
+    assert.match(html, /<video[^>]*controls[^>]*preload="none"[^>]*>[\s\S]*<track[^>]*forum\.vtt/);
+  }
+});
+
+test("homepage is the canonical eight item Gallery with an Art Basel featured thumbnail", async () => {
   const { html } = await page("/");
-  assert.equal([...html.matchAll(/data-home-gallery-item=/g)].length, 7);
+  assert.equal([...html.matchAll(/data-home-gallery-item=/g)].length, 8);
   assert.match(html, /data-gallery-column="2"[\s\S]*data-home-gallery-item="last-rehearsal"[\s\S]*data-home-gallery-item="dadabots-prodigy"/);
   const fightCard = html.match(/data-home-gallery-item="fight-character-edit"([\s\S]*?)data-home-gallery-item="puyallup-chamber"/)?.[1];
   assert.ok(fightCard);
@@ -218,8 +239,8 @@ test("Wave Warz is one curated collection with five on-demand recordings", async
 
 test("Chamber is a standard Gallery card immediately after Fight Legends in the left column", async () => {
   const { html } = await page("/");
-  assert.equal(galleryItems.length, 7);
-  assert.equal((html.match(/data-home-gallery-item=/g) ?? []).length, 7);
+  assert.equal(galleryItems.length, 8);
+  assert.equal((html.match(/data-home-gallery-item=/g) ?? []).length, 8);
   const leftColumn = html.match(/data-gallery-column="1"([\s\S]*?)data-gallery-column="2"/)?.[1];
   assert.ok(leftColumn);
   assert.deepEqual([...leftColumn.matchAll(/data-home-gallery-item="([^"]+)"/g)].map(match => match[1]), ["artist-site", "fight-character-edit", "puyallup-chamber"]);
@@ -471,10 +492,12 @@ test("homepage Work groups lead with accomplished work and keep outcomes in case
   const { html } = await page("/");
   const section = html.slice(html.indexOf('aria-labelledby="work"'), html.indexOf('aria-labelledby="gallery"'));
   assert.ok(section.includes("Professional projects."));
-  const cards = [...section.matchAll(/<a\b[^>]*href="\/case-studies\/([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
-  assert.equal(cards.length, 4);
+  const cards = [...section.matchAll(/<a\b[^>]*href="(\/case-studies\/[^"]+|\/journalism)"[^>]*>([\s\S]*?)<\/a>/g)];
+  assert.deepEqual(cards.map(card => card[1]), [
+    "/case-studies/ava-labs", "/journalism", "/case-studies/fight-legends", "/case-studies/edge-of-company",
+  ]);
   for (const [index, item] of workGroups.flatMap(group => [...group.items]).entries()) {
-    assert.equal(cards[index][1], item.slug);
+    assert.equal(cards[index][1], item.href);
     assert.ok(cards[index][2].includes(item.title.replaceAll("&", "&amp;")));
     assert.ok(cards[index][2].includes(item.context.replaceAll("&", "&amp;")));
     assert.ok(cards[index][2].includes(item.image));

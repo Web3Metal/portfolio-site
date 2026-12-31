@@ -49,14 +49,23 @@ export default function Home() {
           <div className={portfolio.wrap}>
             <span id="case-studies" className={portfolio.anchor} />
             <header className={portfolio.heading}><h2 id="work" className={portfolio.anchor}>Work</h2><p>Professional projects. What I helped build, activate, and improve.</p></header>
-            {workGroups.map(group => <section key={group.id} id={group.id} className={portfolio.group} aria-labelledby={`${group.id}-heading`}>
-              <h3 id={`${group.id}-heading`}>{group.title}</h3>
-              <div className={portfolio.workGrid}>{group.items.map(item => <Link className={portfolio.workCard} key={item.slug} href={`/case-studies/${item.slug}`}>
-                <div className={portfolio.workImage}><Image src={item.image} alt={item.alt} width={item.width} height={item.height} sizes="(max-width: 620px) calc(100vw - 36px), 46vw" unoptimized /></div>
-                <h4>{item.title}</h4><p>{item.context}</p><span>Explore the case study →</span>
-              </Link>)}</div>
-            </section>)}
-            <div className={portfolio.more}><Link href="/narrative">Explore Narrative Writing &amp; Interactive Storytelling →</Link></div>
+            <div className={portfolio.workGroups}>
+              {workGroups.map(group => (
+                <section key={group.id} id={group.id} className={portfolio.group} aria-labelledby={`${group.id}-heading`}>
+                  <h3 id={`${group.id}-heading`}>{group.title}</h3>
+                  {group.items.map(item => (
+                    <Link className={portfolio.workCard} key={item.href} href={item.href}>
+                      <div className={portfolio.workImage}><Image src={item.image} alt={item.alt} width={item.width} height={item.height} sizes="(max-width: 620px) calc(100vw - 36px), 46vw" unoptimized /></div>
+                      <h4>{item.title}</h4><p>{item.context}</p>
+                      <span>{"action" in item ? `${item.action} →` : "Explore the case study →"}</span>
+                    </Link>
+                  ))}
+                </section>
+              ))}
+            </div>
+            <div className={portfolio.more}>
+              <Link href="/narrative">Explore Narrative Writing &amp; Interactive Storytelling →</Link>
+            </div>
           </div>
         </section>
         <section className={portfolio.gallery} aria-labelledby="gallery">

@@ -13,9 +13,9 @@ import styles from "./homepage-gallery.module.css";
 const columns = [
   ["artist-site", "fight-character-edit", "puyallup-chamber"],
   ["last-rehearsal", "dadabots-prodigy"],
-  ["edge-art-basel", "wave-warz"],
+  ["edge-art-basel", "wave-warz", "journalism"],
 ] as const;
-const mobileOrder = ["artist-site", "last-rehearsal", "edge-art-basel", "dadabots-prodigy", "fight-character-edit", "puyallup-chamber", "wave-warz"] as const;
+const mobileOrder = ["artist-site", "last-rehearsal", "edge-art-basel", "dadabots-prodigy", "fight-character-edit", "puyallup-chamber", "wave-warz", "journalism"] as const;
 const mobileQuery = "(max-width: 620px)";
 function subscribeToWidth(update: () => void) {
   const query = window.matchMedia(mobileQuery);
